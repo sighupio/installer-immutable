@@ -98,7 +98,7 @@
 
 - name: Wait for containerd CRI to be ready
   changed_when: false
-  ansible.builtin.command: "crictl images ls -q"
+  ansible.builtin.command: "crictl images -q"
   register: containerd_ready
   retries: 8
   delay: 4
