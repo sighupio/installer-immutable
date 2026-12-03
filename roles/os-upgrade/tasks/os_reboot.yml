@@ -76,3 +76,26 @@
           cgpt add -i "${idx}" -S1 -T0 "${disk}"
           [ "$(cgpt show -i "${idx}" -S "${disk}")" = "1" ]
         executable: /bin/bash
+
+# No reboot activates the containerd configuration written in this run, so restart containerd.
+- name: Apply the containerd configuration that no reboot activates
+  when:
+    - containerd_needs_restart | default(false) | bool
+    - not (node_daemon_sysext_changed | default(false))
+    - not (os_update_reboot and os_update_behind)
+  block:
+    - name: Restart containerd to apply the configuration written in this run
+      ansible.builtin.systemd:
+        name: containerd
+        state: restarted
+        daemon_reload: true
+      retries: 3
+      delay: 1
+
+    - name: Wait for the containerd CRI after the restart
+      changed_when: false
+      ansible.builtin.command: "crictl images -q"
+      register: os_update_containerd_ready
+      retries: 8
+      delay: 4
+      until: os_update_containerd_ready.rc == 0
