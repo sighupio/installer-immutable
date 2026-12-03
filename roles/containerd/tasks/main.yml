@@ -22,6 +22,7 @@
     dest: "{{ containerd_cfg_dir }}/config.toml"
     owner: "root"
     mode: "0640"
+    validate: "containerd --config %s config dump"
   register: containerd_config
 
 # containerd registry cofiguration is not written in the main config.toml file anymore like it was for containerd v1.x.
