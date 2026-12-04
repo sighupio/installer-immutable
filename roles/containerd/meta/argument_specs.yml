@@ -12,8 +12,9 @@ argument_specs:
         During an upgrade, the role stages the new containerd system extension and neither restarts containerd nor
         reboots the node. The new version and the new configuration take effect when the node reboots: the
         C(os_reboot.yml) entry point of the os-upgrade role reboots it when C(os_update_reboot) is V(true) and an
-        operating system update or a system extension was staged. When nothing was staged, a configuration change takes
-        effect only at the next restart of containerd.
+        operating system update or a system extension was staged. When the node does not reboot, the same entry point
+        restarts containerd to apply a configuration written in the run, unless a staged system extension waits for a
+        reboot.
     options:
       kubernetes_image_registry:
         type: str

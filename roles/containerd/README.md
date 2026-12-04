@@ -50,7 +50,7 @@ Configure containerd, the container runtime of the node.
 
 Writes the containerd configuration file, a systemd drop-in with the proxy settings of the containerd service and one configuration file per registry of [`containerd_registry_configs`](#variable-containerd_registry_configs), and configures `crictl` to use containerd. When the configuration file, the drop-in or a registry configuration changes, the role restarts containerd and waits until containerd answers `crictl` requests.
 
-During an upgrade, the role stages the new containerd system extension and neither restarts containerd nor reboots the node. The new version and the new configuration take effect when the node reboots: the `os_reboot.yml` entry point of the os-upgrade role reboots it when `os_update_reboot` is `true` and an operating system update or a system extension was staged. When nothing was staged, a configuration change takes effect only at the next restart of containerd.
+During an upgrade, the role stages the new containerd system extension and neither restarts containerd nor reboots the node. The new version and the new configuration take effect when the node reboots: the `os_reboot.yml` entry point of the os-upgrade role reboots it when `os_update_reboot` is `true` and an operating system update or a system extension was staged. When the node does not reboot, the same entry point restarts containerd to apply a configuration written in the run, unless a staged system extension waits for a reboot.
 
 | Variable | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
