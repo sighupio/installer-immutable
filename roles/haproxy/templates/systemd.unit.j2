@@ -6,6 +6,9 @@ Requires=containerd.service
 
 [Service]
 Restart=always
+# An unclean stop, or a kill of ctr, leaves the "haproxy" container (and maybe its running task),
+# and then "ctr run" fails with "already exists".
+ExecStartPre=/bin/sh -c 'if /usr/bin/ctr containers ls -q | grep -qx haproxy; then /usr/bin/ctr tasks rm -f haproxy; /usr/bin/ctr containers rm haproxy; fi'
 ExecStart=/usr/bin/ctr run \
     --net-host \
     --privileged \
