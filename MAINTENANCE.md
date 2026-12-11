@@ -4,6 +4,51 @@
 
 The installer's versioning is **NOT** Semantic Versioning. The version of the installer is `v<maximum version of Kubernetes supported/tested>`. If a release includes fixes to the roles, bumps dependencies, etc. but it does NOT change the maximum supported version of Kubernetes, add the `-rev.X` suffix. For example, if the installer supports Kubernetes `v1.35.5` as maximum, a release of the installer must be `v1.35.5`, and a second release of the installer that does not change the maximum Kubernetes version is released, it should have the `v1.35.5-rev.1` version.
 
+## Preparing a new release
+
+Prepare the release in a pull request to `main` before you tag it. For examples, see [#29](https://github.com/sighupio/installer-immutable/pull/29) (new Kubernetes versions) and [#52](https://github.com/sighupio/installer-immutable/pull/52) (a `-rev.X` release).
+
+### The `immutable.yaml` file
+
+`immutable.yaml` pins the packages and the operating system for each Kubernetes version of the installer. furyctl reads only the entry of the Kubernetes version that the SD release sets in `kubernetes.immutable.version` of its `kfd.yaml`. furyctl gives the values of this entry to the Ansible roles as variables.
+
+Each entry under `kubernetes.<version>` has these fields:
+
+| Field                        | What it sets                                                                                                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `imageRegistry`              | The registry of the control plane images that kubeadm pulls, and of the `kubelet-csr-approver` image.                                                                                                                                     |
+| `sandboxTag`                 | The tag of the `pause` image, which containerd uses as the sandbox image.                                                                                                                                                                 |
+| `corednsImagePrefix`         | The path of the CoreDNS image in `imageRegistry`.                                                                                                                                                                                         |
+| `haproxyImage`, `haproxyTag` | The HAProxy container of the load balancers.                                                                                                                                                                                              |
+| `kubeletCsrApproverTag`      | The tag of the `kubelet-csr-approver` image.                                                                                                                                                                                              |
+| `sysext`                     | The system extensions of the nodes: `containerd`, `kubernetes`, `etcd`, `keepalived`, `kubeadm` and `flatcar-python`. Each item has a `version`, and the `url` and `sha256` of the `.raw` file for each architecture (`x86-64`, `arm64`). |
+| `flatcar`                    | The Flatcar `version` and `channel`. For each architecture, the files to boot (`kernel`, `initrd`), to install (`image`, `signature`) and to upgrade (`update`) a node, each with a `filename`, a `url` and a `sha256`.                   |
+
+- The `version` of `flatcar-python` is the same as `flatcar.version`.
+- The `version_major_minor` of the `kubernetes` sysext is `v<major>.<minor>` of the Kubernetes version.
+- The images come from `registry.sighup.io/fury/on-premises`. Only the tags in `modules/on-premises/images.yml` of [container-image-sync](https://github.com/sighupio/container-image-sync) exist in this registry.
+
+### What to update
+
+1. If the release changes the version of a sysext, make sure that the release of this version exists in [installer-immutable-sysext](https://github.com/sighupio/installer-immutable-sysext/releases). Its CI builds the versions of `release_build_versions.txt` each Monday. You can also start the workflow manually.
+2. If the release changes the Flatcar version, use the latest release of the `stable` channel. Mirror it to the SIGHUP release hosts with `scripts/mirror-flatcar.sh`. The script needs the S3 credentials of the release buckets (see `scripts/mirror-flatcar.sh -h`):
+
+   ```sh
+   scripts/mirror-flatcar.sh 4757.2.3
+   ```
+
+   The script makes sure that each file agrees with the Flatcar signing key or checksum. It writes the `flatcar` block and the `flatcar-python` item to `immutable-<flatcar version>.yaml`. In each entry that moves to this Flatcar version, replace the `flatcar` block and the `flatcar-python` item with them.
+3. If the release adds a Kubernetes version, copy the entry of the previous patch version. Change the key of the copy to the new version, because `bump-sysext` changes only the items that exist. Then:
+   - Set the `kubernetes` and `kubeadm` sysexts to the new version with `mise run bump-sysext` (see [Bumping a system extension](#bumping-a-system-extension)). If the minor version changes, also change `version_major_minor`.
+   - Set `sandboxTag` to the `PauseVersion` of [`cmd/kubeadm/app/constants/constants.go`](https://github.com/kubernetes/kubernetes/blob/master/cmd/kubeadm/app/constants/constants.go) at the tag of the new Kubernetes version.
+4. If the release changes another sysext, run `mise run bump-sysext` (see [Bumping a system extension](#bumping-a-system-extension)).
+5. If the release adds a Kubernetes version or changes an image tag, make sure that container-image-sync has the new tags. These are the tags of the control plane, CoreDNS, `pause`, HAProxy and `kubelet-csr-approver` images. If a tag is missing, add it and run the sync before the release.
+6. Remove the entries that no maintained SD release line uses (see [Removing a Kubernetes version](#removing-a-kubernetes-version)).
+7. Move the entries of `docs/releases/unreleased.md` into `docs/releases/<version>.md`. Keep only the changes that users of the last final release can see. Then set `unreleased.md` back to the empty template.
+8. In `docs/releases/<version>.md`, update the package table of each Kubernetes version.
+9. In `docs/COMPATIBILITY_MATRIX.md`, add a row for the new installer version. Add a column for each new Kubernetes version.
+10. Open the pull request. The `check-sysexts-and-flatcar-for-registry` step downloads each new file of `immutable.yaml` and compares it with its `sha256` (see [OCI artifacts](#oci-artifacts)). Make sure that this step passes.
+
 ## Releasing a new version
 
 New releases are performed via CI pipelines. To trigger a new release:

@@ -6,3 +6,4 @@
 | v1.35.5-rev.1                    | :white_check_mark: | :white_check_mark: |                    |                    |
 | v1.35.5-rev.2                    | :white_check_mark: | :white_check_mark: |                    |                    |
 | v1.36.5                          | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| v1.36.5-rev.1                    |                    |                    | :white_check_mark: | :white_check_mark: |
