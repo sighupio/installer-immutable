@@ -83,6 +83,10 @@ kubernetes:
             filename: flatcar_production_image.bin.bz2
             url: https://stable.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_image.bin.bz2
             sha256: d105566dfa4ce39b6bce681321c07bddbd7ec4cf9c7b019dfb545371093c6bc5
+          signature:
+            filename: flatcar_production_image.bin.bz2.sig
+            url: https://stable.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_image.bin.bz2.sig
+            sha256: ccb8d2e94eda33563ef589ae8cabde706c9797fb2885692979c40891d311945e
           update:
             filename: flatcar_production_update.gz
             url: https://update.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_update.gz
@@ -100,6 +104,10 @@ kubernetes:
             filename: flatcar_production_image.bin.bz2
             url: https://stable.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_image.bin.bz2
             sha256: b3009cafa5d1625d057a4ba4ae510c08c0b583ba039ef1ab5f40f15bc6affd11
+          signature:
+            filename: flatcar_production_image.bin.bz2.sig
+            url: https://stable.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_image.bin.bz2.sig
+            sha256: f4063111cb93b3d8c041676a9c6cfa6d7866f343fe3b8ef54cef547bef2a2ce2
           update:
             filename: flatcar_production_update.gz
             url: https://update.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_update.gz
@@ -184,6 +192,10 @@ kubernetes:
             filename: flatcar_production_image.bin.bz2
             url: https://stable.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_image.bin.bz2
             sha256: d105566dfa4ce39b6bce681321c07bddbd7ec4cf9c7b019dfb545371093c6bc5
+          signature:
+            filename: flatcar_production_image.bin.bz2.sig
+            url: https://stable.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_image.bin.bz2.sig
+            sha256: ccb8d2e94eda33563ef589ae8cabde706c9797fb2885692979c40891d311945e
           update:
             filename: flatcar_production_update.gz
             url: https://update.release.sighup-prod.sighup.io/amd64-usr/4757.2.3/flatcar_production_update.gz
@@ -201,6 +213,10 @@ kubernetes:
             filename: flatcar_production_image.bin.bz2
             url: https://stable.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_image.bin.bz2
             sha256: b3009cafa5d1625d057a4ba4ae510c08c0b583ba039ef1ab5f40f15bc6affd11
+          signature:
+            filename: flatcar_production_image.bin.bz2.sig
+            url: https://stable.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_image.bin.bz2.sig
+            sha256: f4063111cb93b3d8c041676a9c6cfa6d7866f343fe3b8ef54cef547bef2a2ce2
           update:
             filename: flatcar_production_update.gz
             url: https://update.release.sighup-prod.sighup.io/arm64-usr/4757.2.3/flatcar_production_update.gz

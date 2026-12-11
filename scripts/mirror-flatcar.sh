@@ -220,6 +220,9 @@ immutable_snippet() {
       echo "          image:"
       echo "            filename: flatcar_production_image.bin.bz2"
       sha_entry "$a" flatcar_production_image.bin.bz2
+      echo "          signature:"
+      echo "            filename: flatcar_production_image.bin.bz2.sig"
+      sha_entry "$a" flatcar_production_image.bin.bz2.sig
       # An assignment, not an argument: a failed fetch must stop the script, not write an empty pin.
       sha="$(update_sha "$a")" || die "cannot read the upstream sha256 of the ${a} update payload"
       echo "          update:"
@@ -247,6 +250,9 @@ for arch in "${ARCHES[@]}"; do
     if group_in_sync "$f" "$prefix" "$src"; then
       echo ">> ${arch}/${f} (already mirrored, skipped)"
       printf '%s %s %s\n' "$arch" "$f" "$(prev_sha "$arch" "$f")" >> "${WORK}/shas.txt"
+      if [ "$f" = "${ASSETS[0]}" ]; then
+        printf '%s %s %s\n' "$arch" "$f.sig" "$(prev_sha "$arch" "$f.sig")" >> "${WORK}/shas.txt"
+      fi
       continue
     fi
     echo ">> ${arch}/${f}"
@@ -255,6 +261,8 @@ for arch in "${ARCHES[@]}"; do
     done
     verify "${WORK}/${f}"
     record_sha "$arch" "${WORK}/${f}"
+    # The image .sig is in immutable.yaml too: furyctl gives it to flatcar-install.
+    if [ "$f" = "${ASSETS[0]}" ]; then record_sha "$arch" "${WORK}/${f}.sig"; fi
     s3_put "${WORK}/${f}" "$REL_BUCKET" "${prefix}/${f}"
     if [ "$f" != flatcar-python.raw ]; then
       for ext in .DIGESTS .DIGESTS.asc .sig; do

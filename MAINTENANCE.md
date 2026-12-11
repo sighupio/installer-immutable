@@ -50,10 +50,10 @@ The CI publishes the installer and the files that `immutable.yaml` pins as OCI a
 | Step                                      | When                       | What it does                                                                                                                                                  |
 | ----------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `check-sysexts-and-flatcar-for-registry`  | QA, on pull requests only  | Compares the pins of `immutable.yaml` with the registry. Downloads the files that are not in the registry and checks their `sha256`. It does not log in and does not push. |
-| `publish-sysexts-and-flatcar-to-registry` | Release, on each tag       | Pushes each sysext as `sd/sysext/<name>:<version>`, and each Flatcar version as `sd/flatcar/boot:<version>` and `sd/flatcar/update:<version>`.                 |
+| `publish-sysexts-and-flatcar-to-registry` | Release, on each tag       | Pushes each sysext as `sd/sysext/<name>:<version>`, and each Flatcar version as `sd/flatcar/boot:<version>` (kernel, initrd, image and image signature) and `sd/flatcar/update:<version>`. |
 | `publish-installer-to-registry`           | Release, on each tag       | Pushes the git tree of the tag as `sd/installers/immutable:<tag>`. It runs after the files and after the GitHub release, so no published installer points to a missing file. |
 
-The tags in `sd/` are immutable: nobody can change or delete them. A tag that already has the same files is skipped, so you can run a failed pipeline again. A tag that has different files fails the step.
+The tags in `sd/` are immutable: nobody can change or delete them. A tag that already has all the files is skipped, so you can run a failed pipeline again. A tag that has different files fails the step.
 
 - If a step fails with `exists with other files`, a sysext or Flatcar file changed but its version did not. Do not change the `sha256` of a version that is already in the registry. Build the sysext again with a new version, and pin the new version.
 - A release candidate also publishes. Its installer tag, for example `sd/installers/immutable:v1.36.5-rev.1-rc.0`, stays in the registry.
