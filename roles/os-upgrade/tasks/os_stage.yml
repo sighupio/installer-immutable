@@ -42,8 +42,45 @@
         group: root
         mode: "0755"
 
+    # containerd pulls through the registry mirrors of /etc/containerd/certs.d, and the content store checks the
+    # layer against its digest, the pin. Before the drain, as the download.
+    - name: Pull the update payload from the SD registry
+      when: os_update_source == 'registry'
+      environment: "{{ proxy_env | default({}) }}"
+      register: os_update_payload_pull
+      # A pin that matches no layer (exit 3) is not retried: another pull cannot fix it.
+      until: os_update_payload_pull is succeeded or os_update_payload_pull.rc == 3
+      retries: 5
+      delay: 10
+      changed_when: true
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          ref={{ (furyctl_assets_registry ~ '/sd/flatcar/update:' ~ os_update_target_version) | quote }}
+          dst={{ os_update_payload_path | quote }}
+          # Leave nothing in the content store: the payload is about 440 MB.
+          trap 'rm -f "$dst.part"; ctr -n sd images rm --sync "$ref" &>/dev/null || true; ctr namespaces rm sd &>/dev/null || true' EXIT
+          ctr -n sd content fetch --hosts-dir /etc/containerd/certs.d \
+            --platform linux/{{ 'amd64' if os_update_arch == 'x86-64' else os_update_arch }} "$ref" >/dev/null
+          ctr -n sd content get sha256:{{ os_update_pin.sha256 | quote }} > "$dst.part" \
+            || { echo "$ref has no layer with the pinned sha256 {{ os_update_pin.sha256 }}" >&2; exit 3; }
+          chmod 0644 "$dst.part"
+          mv "$dst.part" "$dst"
+        executable: /bin/bash
+
+    # furyctl downloaded the payload from the SD registry and checked it against the pin. Before the drain, as the download.
+    - name: Copy the update payload that furyctl downloaded
+      when: os_update_source == 'furyctl'
+      ansible.builtin.copy:
+        src: "{{ furyctl_assets_dir }}/flatcar/{{ os_update_arch }}/{{ os_update_target_version }}/flatcar_production_update.gz"
+        dest: "{{ os_update_payload_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+
     # Download before any change on the node: a missing or bad payload stops the run here, before the drain.
     - name: Download the update payload
+      when: os_update_source == 'url'
       # spec.infrastructure.proxy, as in sysext/tasks/component.yml.
       environment: "{{ proxy_env | default({}) }}"
       # Retry a connection failure instead of stopping the upgrade. A retry downloads the whole payload again,

@@ -18,8 +18,12 @@
     success_msg: "Free disk OK: {{ (node_upgrade_pf_avail.stdout | int / 1073741824) | round(2) }} GiB on /"
 
 # HEAD each target .raw so an unreachable release host fails here, not later inside the drained window.
+# Only when the nodes download from these URLs, not from the SD registry or the files of furyctl.
 - name: Check each target sysext artifact is reachable
-  when: sysext_targets is defined
+  when:
+    - sysext_targets is defined
+    - furyctl_assets_dir | default('') | length == 0
+    - furyctl_assets_registry | default('') | length == 0
   # spec.infrastructure.proxy, as in sysext/tasks/component.yml.
   environment: "{{ proxy_env | default({}) }}"
   ansible.builtin.uri:

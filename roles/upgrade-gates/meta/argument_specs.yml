@@ -43,6 +43,18 @@ argument_specs:
         required: false
         choices: ["x86-64", "arm64"]
         description: Architecture of the node. When set, it is the default of O(sysext_arch).
+      furyctl_assets_dir:
+        type: path
+        required: false
+        description: >-
+          Directory on the furyctl host with the files that furyctl downloaded for the upgrade. When set, the nodes
+          download no image, so the role skips the C(HEAD) check of O(sysext_targets).
+      furyctl_assets_registry:
+        type: str
+        required: false
+        description: >-
+          Registry from which the nodes pull the system extensions. When set, the nodes do not download the URLs of
+          O(sysext_targets), so the role skips their C(HEAD) check.
   sanity.yml:
     short_description: Check the node after its upgrade.
     description: >-
