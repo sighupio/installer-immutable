@@ -53,8 +53,9 @@ argument_specs:
         type: str
         required: false
         description: >-
-          Registry from which the nodes pull the system extensions. When set, the nodes do not download the URLs of
-          O(sysext_targets), so the role skips their C(HEAD) check.
+          Registry from which the nodes pull the system extensions. When set, the role does not send a C(HEAD) to
+          the URLs of O(sysext_targets). It gets the manifest of each target through the registry mirrors of
+          C(/etc/containerd/certs.d) instead, and finds the C(sha256) of the target in it.
   sanity.yml:
     short_description: Check the node after its upgrade.
     description: >-

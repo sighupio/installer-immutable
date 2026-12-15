@@ -39,6 +39,29 @@
   loop_control:
     label: "{{ item.key }}"
 
+# The same check when the nodes pull from the SD registry: get the manifests only, through the registry mirrors, and
+# find the sha256 of each target in them. A mirror without the artifacts or that needs a login fails here.
+- name: Check each target sysext artifact is in the SD registry
+  when:
+    - sysext_targets is defined
+    - furyctl_assets_registry | default('') | length > 0
+  environment: "{{ proxy_env | default({}) }}"
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      ref={{ (furyctl_assets_registry ~ '/sd/sysext/' ~ item.key ~ ':' ~ item.value.version) | quote }}
+      pin={{ item.value.arch[sysext_arch].sha256 | default('') | quote }}
+      [[ -n "$pin" ]] || { echo "sysext_targets has no sha256 for {{ item.key }} on {{ sysext_arch }}" >&2; exit 1; }
+      trap 'ctr -n sd images rm --sync "$ref" &>/dev/null || true; ctr namespaces rm sd &>/dev/null || true' EXIT
+      ctr -n sd content fetch --metadata-only --hosts-dir /etc/containerd/certs.d "$ref" >/dev/null
+      for d in $(ctr -n sd content ls -q); do ctr -n sd content get "$d"; done | grep "sha256:$pin" >/dev/null \
+        || { echo "$ref has no layer with the sha256 $pin of sysext_targets" >&2; exit 1; }
+    executable: /bin/bash
+  changed_when: false
+  loop: "{{ sysext_targets | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
 # Confirm both USR-A and USR-B exist so a failed boot can roll back to the other A/B partition.
 - name: Stat the A/B OS partitions (rollback target)
   ansible.builtin.stat:
