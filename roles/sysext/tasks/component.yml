@@ -4,6 +4,7 @@
     sysext_comp_name: "{{ sysext_component.key }}"
     sysext_comp_version: "{{ sysext_component.value.version }}"
     sysext_comp_url: "{{ sysext_component.value.arch[sysext_arch].url }}"
+    sysext_comp_sha256: "{{ sysext_component.value.arch[sysext_arch].sha256 | default('') }}"
     sysext_comp_link: "{{ sysext_active_dir }}/{{ sysext_component.key }}.raw"
 
 - name: Check the active symlink for {{ sysext_comp_name }}
@@ -36,10 +37,56 @@
             group: root
             mode: "0755"
 
+        # containerd pulls through the registry mirrors of /etc/containerd/certs.d. The content store checks the
+        # layer against its digest, the sha256 of immutable.yaml, so a bad pull never activates.
+        - name: Fail when sysext_targets has no sha256 for {{ sysext_comp_name }}
+          when: sysext_source == 'registry'
+          ansible.builtin.assert:
+            that: sysext_comp_sha256 | length > 0
+            fail_msg: >-
+              The node pulls the .raw from the SD registry by its sha256, but sysext_targets has none for
+              {{ sysext_comp_name }} on {{ sysext_arch }}.
+            quiet: true
+
+        - name: Pull the target .raw from the SD registry
+          when: sysext_source == 'registry'
+          register: sysext_comp_pull
+          # A pin that matches no layer (exit 3) is not retried: another pull cannot fix it.
+          until: sysext_comp_pull is succeeded or sysext_comp_pull.rc == 3
+          retries: 5
+          delay: 10
+          changed_when: true
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              ref={{ (furyctl_assets_registry ~ '/sd/sysext/' ~ sysext_comp_name ~ ':' ~ sysext_comp_version) | quote }}
+              dst={{ (sysext_extensions_store ~ '/' ~ sysext_comp_name ~ '/' ~ sysext_comp_target_file) | quote }}
+              # Leave nothing in the content store.
+              trap 'rm -f "$dst.part"; ctr -n sd images rm --sync "$ref" &>/dev/null || true; ctr namespaces rm sd &>/dev/null || true' EXIT
+              ctr -n sd content fetch --hosts-dir /etc/containerd/certs.d \
+                --platform linux/{{ 'amd64' if sysext_arch == 'x86-64' else sysext_arch }} "$ref" >/dev/null
+              ctr -n sd content ls -q | grep -x sha256:{{ sysext_comp_sha256 | quote }} >/dev/null \
+                || { echo "$ref has no layer with the sha256 {{ sysext_comp_sha256 }} of sysext_targets" >&2; exit 3; }
+              ctr -n sd content get sha256:{{ sysext_comp_sha256 | quote }} > "$dst.part"
+              chmod 0644 "$dst.part"
+              mv "$dst.part" "$dst"
+            executable: /bin/bash
+
+        # furyctl downloaded the .raw from the SD registry and checked it against the sha256 of immutable.yaml.
+        - name: Copy the target .raw that furyctl downloaded
+          when: sysext_source == 'furyctl'
+          ansible.builtin.copy:
+            src: "{{ furyctl_assets_dir }}/extensions/{{ sysext_comp_target_file }}"
+            dest: "{{ sysext_extensions_store }}/{{ sysext_comp_name }}/{{ sysext_comp_target_file }}"
+            owner: root
+            group: root
+            mode: "0644"
+
         # get_url renames only on success and verifies the .raw against SHA256SUMS, so a bad/partial download never activates.
         # Retry a connection failure: one refused connection here stopped an upgrade with the node cordoned.
         # A checksum that does not match is not retried: another download cannot fix it.
         - name: Download the target .raw from the upstream release
+          when: sysext_source == 'url'
           register: sysext_comp_raw_download
           until: >-
             sysext_comp_raw_download is succeeded
@@ -56,7 +103,9 @@
 
         # Signature check on SHA256SUMS catches a host tampering with both .raw and sums; off by default (no signed release yet).
         - name: Verify the {{ sysext_comp_name }} signature
-          when: sysext_verify_signature | bool
+          when:
+            - sysext_verify_signature | bool
+            - sysext_source == 'url'
           block:
             # Same retry as the .raw: a transient failure here would stop the upgrade at the same point.
             - name: Fetch SHA256SUMS for {{ sysext_comp_name }}

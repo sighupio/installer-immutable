@@ -8,6 +8,10 @@ sysext_active_dir: /etc/extensions
 sysext_arch: "{{ node_arch | default('arm64' if ansible_facts['architecture'] == 'aarch64' else 'x86-64') }}"
 # Components whose .raw changed in this alignment; read by the calling role to decide daemon restarts.
 sysext_changed_components: []
+# Where the node gets the .raw: the SD registry with containerd, the files of furyctl, or the url of sysext_targets.
+sysext_source: >-
+  {{ 'registry' if furyctl_assets_registry | default('') | length > 0
+     else 'furyctl' if furyctl_assets_dir | default('') | length > 0 else 'url' }}
 
 # Signature verification of the sysext artifact; disabled by default because releases publish only SHA256SUMS today.
 sysext_verify_signature: false
