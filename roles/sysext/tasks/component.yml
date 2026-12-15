@@ -65,8 +65,9 @@
               trap 'rm -f "$dst.part"; ctr -n sd images rm --sync "$ref" &>/dev/null || true; ctr namespaces rm sd &>/dev/null || true' EXIT
               ctr -n sd content fetch --hosts-dir /etc/containerd/certs.d \
                 --platform linux/{{ 'amd64' if sysext_arch == 'x86-64' else sysext_arch }} "$ref" >/dev/null
-              ctr -n sd content get sha256:{{ sysext_comp_sha256 | quote }} > "$dst.part" \
+              ctr -n sd content ls -q | grep -x sha256:{{ sysext_comp_sha256 | quote }} >/dev/null \
                 || { echo "$ref has no layer with the sha256 {{ sysext_comp_sha256 }} of sysext_targets" >&2; exit 3; }
+              ctr -n sd content get sha256:{{ sysext_comp_sha256 | quote }} > "$dst.part"
               chmod 0644 "$dst.part"
               mv "$dst.part" "$dst"
             executable: /bin/bash
