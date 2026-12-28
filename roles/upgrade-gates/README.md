@@ -38,6 +38,8 @@ Fails when the root file system of the node has less free space than [`node_upgr
 | <a id="infra_preflight.yml-variable-sysext_targets"></a>`sysext_targets` | `dict` | No | Targets of the system extensions, in the format of the `sysext_targets` variable of the sysext role. The role checks that the image of every target for the architecture of the node is reachable; when unset, it skips that check. |
 | `sysext_arch` | `str` | No | Architecture of the system extensions of the node, the key into the `arch` map of each target. Defaults to [`node_arch`](#infra_preflight.yml-variable-node_arch) or, when that is not set, to `arm64` on an `aarch64` node and to `x86-64` otherwise. [Details](#infra_preflight.yml-variable-sysext_arch). |
 | `node_arch` | `str` | No | Architecture of the node. When set, it is the default of [`sysext_arch`](#infra_preflight.yml-variable-sysext_arch). [Details](#infra_preflight.yml-variable-node_arch). |
+| <a id="infra_preflight.yml-variable-furyctl_assets_dir"></a>`furyctl_assets_dir` | `path` | No | Directory on the furyctl host with the files that furyctl downloaded for the upgrade. When set, the nodes download no image, so the role skips the `HEAD` check of `sysext_targets`. |
+| <a id="infra_preflight.yml-variable-furyctl_assets_registry"></a>`furyctl_assets_registry` | `str` | No | Registry from which the nodes pull the system extensions. When set, the role does not send a `HEAD` to the URLs of `sysext_targets`. It gets the manifest of each target through the registry mirrors of `/etc/containerd/certs.d` instead, and finds the `sha256` of the target in it. |
 
 ### `sysext_arch`<a id="infra_preflight.yml-variable-sysext_arch"></a>
 

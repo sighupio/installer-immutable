@@ -60,6 +60,22 @@ argument_specs:
           Base URL of the Flatcar extension payloads. Defaults to V(https://update.release.flatcar-linux.net). The role
           downloads C(<base>/<amd64-usr|arm64-usr>/<target version>/flatcar-<name>.gz) for each enabled Flatcar
           extension, through the proxy of the cluster. The SIGHUP update mirror does not have these payloads.
+      furyctl_assets_dir:
+        type: path
+        required: false
+        description: >-
+          Directory on the furyctl host with the update payload that furyctl downloaded from the SD registry and
+          checked against the pin, as C(flatcar/<arch>/<target version>/flatcar_production_update.gz). When set, the
+          role copies the payload from this directory and does not download it. furyctl sets it with
+          C(--sources=oci).
+      furyctl_assets_registry:
+        type: str
+        required: false
+        description: >-
+          Registry with the SD artifacts, for example V(registry.sighup.io). When set, the node pulls
+          C(<registry>/sd/flatcar/update:<target version>) with C(ctr), through the registry mirrors of
+          C(/etc/containerd/certs.d), and takes the layer with the pinned C(sha256). It wins over
+          O(furyctl_assets_dir). The role does not download the C(url) of the pin.
   os_reboot.yml:
     short_description: Reboot the node into the staged Flatcar version and confirm that it booted.
     description:

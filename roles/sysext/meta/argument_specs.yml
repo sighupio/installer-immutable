@@ -18,8 +18,9 @@ argument_specs:
         required: true
         description: >-
           Target version and image of every system extension: a map from the name of a component to its C(version)
-          and to C(arch), a map from each architecture to the C(url) of the C(.raw) image of the component. The
-          C(SHA256SUMS) file of the release must be next to the image.
+          and to C(arch), a map from each architecture to the C(url) of the C(.raw) image of the component and to
+          its C(sha256). The C(SHA256SUMS) file of the release must be next to the image. With
+          O(furyctl_assets_registry), the C(sha256) is necessary.
       sysext_components:
         type: list
         required: true
@@ -83,3 +84,19 @@ argument_specs:
         description: >-
           Extension of the signature file, C(SHA256SUMS.<ext>), that the role downloads next to C(SHA256SUMS) when
           O(sysext_verify_signature) is V(true).
+      furyctl_assets_dir:
+        type: path
+        required: false
+        description: >-
+          Directory on the furyctl host with the C(.raw) images that furyctl downloaded from the SD registry and
+          checked against the sha256 of C(immutable.yaml), as C(extensions/<name>-<version>-<arch>.raw). When set,
+          the role copies the image from this directory, and does not download it or check C(SHA256SUMS) and its
+          signature. furyctl sets it with C(--sources=oci).
+      furyctl_assets_registry:
+        type: str
+        required: false
+        description: >-
+          Registry with the SD artifacts, for example V(registry.sighup.io). When set, the node pulls
+          C(<registry>/sd/sysext/<name>:<version>) with C(ctr), through the registry mirrors of
+          C(/etc/containerd/certs.d), and takes the layer with the C(sha256) of O(sysext_targets). It wins over
+          O(furyctl_assets_dir). The role does not download the C(url) or check C(SHA256SUMS) and its signature.

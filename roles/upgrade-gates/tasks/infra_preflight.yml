@@ -18,8 +18,12 @@
     success_msg: "Free disk OK: {{ (node_upgrade_pf_avail.stdout | int / 1073741824) | round(2) }} GiB on /"
 
 # HEAD each target .raw so an unreachable release host fails here, not later inside the drained window.
+# Only when the nodes download from these URLs, not from the SD registry or the files of furyctl.
 - name: Check each target sysext artifact is reachable
-  when: sysext_targets is defined
+  when:
+    - sysext_targets is defined
+    - furyctl_assets_dir | default('') | length == 0
+    - furyctl_assets_registry | default('') | length == 0
   # spec.infrastructure.proxy, as in sysext/tasks/component.yml.
   environment: "{{ proxy_env | default({}) }}"
   ansible.builtin.uri:
@@ -30,6 +34,29 @@
       - 200
       - 302
   register: node_upgrade_pf_raw
+  changed_when: false
+  loop: "{{ sysext_targets | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# The same check when the nodes pull from the SD registry: get the manifests only, through the registry mirrors, and
+# find the sha256 of each target in them. A mirror without the artifacts or that needs a login fails here.
+- name: Check each target sysext artifact is in the SD registry
+  when:
+    - sysext_targets is defined
+    - furyctl_assets_registry | default('') | length > 0
+  environment: "{{ proxy_env | default({}) }}"
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      ref={{ (furyctl_assets_registry ~ '/sd/sysext/' ~ item.key ~ ':' ~ item.value.version) | quote }}
+      pin={{ item.value.arch[sysext_arch].sha256 | default('') | quote }}
+      [[ -n "$pin" ]] || { echo "sysext_targets has no sha256 for {{ item.key }} on {{ sysext_arch }}" >&2; exit 1; }
+      trap 'ctr -n sd images rm --sync "$ref" &>/dev/null || true; ctr namespaces rm sd &>/dev/null || true' EXIT
+      ctr -n sd content fetch --metadata-only --hosts-dir /etc/containerd/certs.d "$ref" >/dev/null
+      for d in $(ctr -n sd content ls -q); do ctr -n sd content get "$d"; done | grep "sha256:$pin" >/dev/null \
+        || { echo "$ref has no layer with the sha256 $pin of sysext_targets" >&2; exit 1; }
+    executable: /bin/bash
   changed_when: false
   loop: "{{ sysext_targets | dict2items }}"
   loop_control:
