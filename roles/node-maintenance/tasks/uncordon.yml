@@ -28,7 +28,7 @@
   become: false
   delegate_to: localhost
   register: node_upgrade_pods_not_ready
-  until: node_upgrade_pods_not_ready.stdout | int < 2
+  until: node_upgrade_pods_not_ready.rc == 0 and node_upgrade_pods_not_ready.stdout | int < 2
   retries: "{{ pods_running_retries }}"
   delay: 15
   changed_when: false

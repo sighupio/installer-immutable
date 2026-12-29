@@ -13,26 +13,25 @@ The default values of the variables are in [`defaults/main.yml`](defaults/main.y
 - `kubectl` on the furyctl host: the role runs every `kubectl` command there.
 - `super-admin.conf` of the cluster on the furyctl host, which the `fetch_admin_conf.yml` entry point of the
   [`upgrade-gates` role](../upgrade-gates/README.md) fetches.
-- The worker nodes in the inventory group `nodes`.
 
 <!-- ANSIBLE DOCSMITH MAIN START -->
 ## Entry point: `preflight.yml`
 
 Decide whether the upgrade must drain the node.
 
-Sets the fact `node_upgrade_drain_required` to `true` when the node will reboot for an operating system update, that is when [`os_update_apply`](#preflight.yml-variable-os_update_apply) and [`os_update_reboot`](#preflight.yml-variable-os_update_reboot) are `true` and the node runs a Flatcar version older than [`os_update_target_version`](#preflight.yml-variable-os_update_target_version). During an upgrade, it is also `true` for a worker node, a node of the inventory group `nodes`, that does not run [`kubernetes_version`](#preflight.yml-variable-kubernetes_version) yet or whose system extensions changed. The role reads the Kubernetes version of the node with `kubectl` on the furyctl host.
+Sets the fact `node_upgrade_drain_required` to `true` when the node will reboot for an operating system update, that is when [`os_update_apply`](#preflight.yml-variable-os_update_apply) and [`os_update_reboot`](#preflight.yml-variable-os_update_reboot) are `true` and the node runs a Flatcar version older than [`os_update_target_version`](#preflight.yml-variable-os_update_target_version). During an upgrade, it is also `true` for a node that does not run [`kubernetes_version`](#preflight.yml-variable-kubernetes_version) yet or whose system extensions changed. The role reads the Kubernetes version of the node with `kubectl` on the furyctl host.
 
 | Variable | Type | Required | Description |
 | --- | --- | --- | --- |
-| <a id="preflight.yml-variable-upgrade"></a>`upgrade` | `bool` | No | `true` when the run is a cluster upgrade. Only then does the role compare the Kubernetes version of a worker node with [`kubernetes_version`](#preflight.yml-variable-kubernetes_version). |
+| <a id="preflight.yml-variable-upgrade"></a>`upgrade` | `bool` | No | `true` when the run is a cluster upgrade. Only then does the role compare the Kubernetes version of the node with [`kubernetes_version`](#preflight.yml-variable-kubernetes_version). |
 | <a id="preflight.yml-variable-kubectl_bin"></a>`kubectl_bin` | `str` | No | Path of `kubectl` on the furyctl host, with which the role reads the Kubernetes version of the node. |
 | <a id="preflight.yml-variable-kubernetes_hostname"></a>`kubernetes_hostname` | `str` | No | Name of the Kubernetes node. Defaults to the fully qualified domain name of the node. |
 | <a id="preflight.yml-variable-kubernetes_kubeconfig_path"></a>`kubernetes_kubeconfig_path` | `path` | No | Directory on the furyctl host, ending with `/`, that holds `super-admin.conf`, the kubeconfig file of `kubectl`. The `fetch_admin_conf.yml` entry point of the upgrade-gates role always writes the file as `./super-admin.conf`, whatever the value of this variable is. |
-| <a id="preflight.yml-variable-kubernetes_version"></a>`kubernetes_version` | `str` | Yes | Target Kubernetes version of the upgrade, compared with the version of the kubelet of a worker node. |
+| <a id="preflight.yml-variable-kubernetes_version"></a>`kubernetes_version` | `str` | Yes | Target Kubernetes version of the upgrade, compared with the version of the kubelet of the node. |
 | <a id="preflight.yml-variable-os_update_apply"></a>`os_update_apply` | `bool` | No | Whether the run applies an operating system update. Together with [`os_update_reboot`](#preflight.yml-variable-os_update_reboot), it makes the role expect a reboot of a node that runs a Flatcar version older than [`os_update_target_version`](#preflight.yml-variable-os_update_target_version). |
 | <a id="preflight.yml-variable-os_update_reboot"></a>`os_update_reboot` | `bool` | No | Whether the run may reboot the node to activate an operating system update; see [`os_update_apply`](#preflight.yml-variable-os_update_apply). |
 | <a id="preflight.yml-variable-os_update_target_version"></a>`os_update_target_version` | `str` | Yes | Target Flatcar version of the operating system update, compared with the Flatcar version of the node. |
-| <a id="preflight.yml-variable-sysext_changed_components"></a>`sysext_changed_components` | `list` | No | System extensions changed during the run. A non-empty list makes the role drain a worker node during an upgrade. When this entry point runs, no system extension has been aligned yet, so the list is empty. |
+| <a id="preflight.yml-variable-sysext_changed_components"></a>`sysext_changed_components` | `list` | No | System extensions changed during the run. A non-empty list makes the role drain the node during an upgrade. When this entry point runs, no system extension has been aligned yet, so the list is empty. |
 
 ## Entry point: `drain.yml`
 

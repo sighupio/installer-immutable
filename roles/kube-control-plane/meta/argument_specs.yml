@@ -19,7 +19,7 @@ argument_specs:
         ConfigMap and to the control-plane components. The role then activates the new versions of the kubernetes and
         kubeadm system extensions installed on the node, checks that the target version is at most one minor version
         away from the version of the node, renews the control-plane certificates and runs C(kubeadm upgrade apply).
-        At the end it restarts the kubelet when the node ran another version before the upgrade.
+        At the end it restarts the kubelet.
     options:
       kubernetes_version:
         type: str

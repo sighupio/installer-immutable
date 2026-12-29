@@ -291,8 +291,6 @@
   changed_when: true
 
 # kubeadm does not restart the kubelet. Keep this last: the API server of this node can stop for some seconds.
-- name: Restart the kubelet to run the target version
-  when:
-    - upgrade
-    - kube_cp_skew_version.stdout | regex_replace('^v', '') != kubernetes_version | regex_replace('^v', '')
+- name: Restart the kubelet to run the target version and configuration
+  when: upgrade
   ansible.builtin.include_tasks: kubelet_restart.yml
