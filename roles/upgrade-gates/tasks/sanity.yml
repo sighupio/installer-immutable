@@ -57,3 +57,17 @@
   until: node_upgrade_sanity_ready.rc == 0
   retries: 6
   delay: 20
+
+# The checks above read the binaries on disk. The kubelet that runs can be older when nothing restarted it.
+- name: Assert the running kubelet reports the target version
+  ansible.builtin.command:
+    cmd: >-
+      {{ kubectl_bin }} wait --for=jsonpath='{.status.nodeInfo.kubeletVersion}'=v{{ kubernetes_version | regex_replace('^v', '') }}
+      node/{{ kubernetes_hostname }} --timeout=10s --kubeconfig {{ kubernetes_kubeconfig_path }}super-admin.conf
+  become: false
+  delegate_to: localhost
+  register: node_upgrade_sanity_running_kubelet
+  changed_when: false
+  until: node_upgrade_sanity_running_kubelet.rc == 0
+  retries: 6
+  delay: 20

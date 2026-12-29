@@ -102,23 +102,3 @@
       loop: "{{ addon_images.results | rejectattr('skipped', 'defined') | list }}"
       loop_control:
         label: "{{ item.item.resource }}"
-
-# Create the kubelet patches dir on control-plane nodes (workers get it on join) before templating the patch.
-- name: Ensure the kubelet patches directory exists
-  ansible.builtin.file:
-    path: "{{ kubelet_config_path }}/patches"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
-# Re-template the kubelet patch but let change-detection drive the notify, so kubelet only restarts when it differs.
-- name: Generate KubeletConfiguration patches file from template
-  ansible.builtin.template:
-    src: KubeletConfiguration-v1beta1.yml.j2
-    dest: "{{ kubelet_config_path }}/patches/kubeletconfiguration.yaml"
-    mode: "0644"
-  notify:
-    - Apply kubelet-config patches
-    - Restart kubelet
-    - Kubelet verifications

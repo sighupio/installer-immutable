@@ -61,8 +61,8 @@ argument_specs:
     description: >-
       Fails unless the kubelet, C(kubeadm) and C(kubectl) of the node report O(kubernetes_version), containerd
       reports the target version of its system extension when O(sysext_targets) gives one, the kubernetes system
-      extension is merged, and the node is Ready. The role waits for the node to be Ready with C(kubectl) on the
-      furyctl host.
+      extension is merged, the node is Ready, and the running kubelet reports O(kubernetes_version). The role
+      checks the last two with C(kubectl) on the furyctl host.
     options:
       kubernetes_version:
         type: str

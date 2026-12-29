@@ -5,7 +5,12 @@
     cmd: "{{ kubectl_bin }} uncordon {{ kubernetes_hostname }} --kubeconfig {{ kubernetes_kubeconfig_path }}super-admin.conf"
   become: false
   delegate_to: localhost
+  register: node_upgrade_uncordon
   changed_when: true
+  # The API server can stop for some seconds after the kubelet restart.
+  until: node_upgrade_uncordon.rc == 0
+  retries: 6
+  delay: 10
 
 - name: Wait for the upgraded node's pods to be Ready
   # Ready, not only Running: the next phase rolls DaemonSets, and a pod deleted while not Ready leaves stale
