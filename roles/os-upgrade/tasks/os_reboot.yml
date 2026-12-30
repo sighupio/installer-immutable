@@ -30,7 +30,7 @@
       ansible.builtin.raw: . /etc/os-release && echo "$VERSION"
 
     # GRUB falls back to the old partition if the new version fails to boot. Only flatcar-python is bound to the OS
-    # version: the other staged extensions also merge on the old OS, and kubeadm may have upgraded the cluster already.
+    # version: the other staged extensions also merge on the old OS.
     - name: Restore flatcar-python after a fallback to the old OS
       when:
         - os_update_behind
