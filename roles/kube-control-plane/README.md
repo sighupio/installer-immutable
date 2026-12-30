@@ -31,7 +31,7 @@ Copies the certificate authorities and the service-account key pair created by `
 
 On a node where the control plane exists, the role applies a changed configuration to the control-plane components, with a new API server certificate when [`kubernetes_apiserver_certSANs`](#variable-kubernetes_apiserver_certSANs) changed. It also creates the kubeconfig files of [`kubernetes_users_names`](#variable-kubernetes_users_names), fetches them and `admin.conf` to the furyctl host, and installs a CronJob that approves the serving certificate requests of the kubelets.
 
-During an upgrade, the steps above run first. Because the target version is part of the `kubeadm` configuration, on an existing control plane they already apply the new version to the `kubeadm-config` ConfigMap and to the control-plane components. The role then activates the new versions of the kubernetes and kubeadm system extensions installed on the node, checks that the target version is at most one minor version away from the version of the node, renews the control-plane certificates and runs `kubeadm upgrade apply`.
+During an upgrade, the steps above run first. Because the target version is part of the `kubeadm` configuration, on an existing control plane they already apply the new version to the `kubeadm-config` ConfigMap and to the control-plane components. The role then activates the new versions of the kubernetes and kubeadm system extensions installed on the node, checks that the target version is at most one minor version away from the version of the node, renews the control-plane certificates and runs `kubeadm upgrade apply`. At the end it restarts the kubelet.
 
 | Variable | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -91,7 +91,6 @@ During an upgrade, the steps above run first. Because the target version is part
 | `kubelet_config_cgroup_driver` | `str` | No | `systemd` | cgroup driver of the kubelet (`cgroupDriver` of the kubelet configuration). The containerd role configures containerd with the systemd cgroup driver. [Details](#variable-kubelet_config_cgroup_driver). |
 | <a id="variable-kubernetes_taints"></a>`kubernetes_taints` | `list` | No | — | Taints of the node (`nodeRegistration.taints` of the `kubeadm` configuration), as a list of Kubernetes taints with the keys `key`, `value` and `effect`, set when `kubeadm init` registers the node. When unset, the role leaves the taints out of the `kubeadm` configuration and kubeadm gives the node its default control-plane taint, `node-role.kubernetes.io/control-plane:NoSchedule`; an empty list sets no taints. |
 | <a id="variable-kubeadm_upgrade_config_file"></a>`kubeadm_upgrade_config_file` | `path` | No | `/etc/kubernetes/kubeadm-upgrade-config.yml` | Path on the node of the `kubeadm` configuration that the role writes for `kubeadm upgrade apply`. |
-| <a id="variable-kubelet_config_path"></a>`kubelet_config_path` | `path` | No | `/var/lib/kubelet/kubelet-config` | Directory on the node whose `patches` subdirectory holds the kubelet configuration patch that the role writes during an upgrade and applies with `kubeadm upgrade node phase kubelet-config`. |
 
 ### `etcd_endpoints`<a id="variable-etcd_endpoints"></a>
 

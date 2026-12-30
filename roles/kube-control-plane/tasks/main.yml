@@ -289,3 +289,8 @@
   # Cluster-scoped CronJob: apply once, not once per control-plane node.
   run_once: true
   changed_when: true
+
+# kubeadm does not restart the kubelet. Keep this last: the API server of this node can stop for some seconds.
+- name: Restart the kubelet to run the target version and configuration
+  when: upgrade
+  ansible.builtin.include_tasks: kubelet_restart.yml

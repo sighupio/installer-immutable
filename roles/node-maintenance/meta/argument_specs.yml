@@ -8,15 +8,15 @@ argument_specs:
     description: >-
       Sets the fact C(node_upgrade_drain_required) to V(true) when the node will reboot for an operating system
       update, that is when O(os_update_apply) and O(os_update_reboot) are V(true) and the node runs a Flatcar version
-      older than O(os_update_target_version). During an upgrade, it is also V(true) for a worker node, a node of the
-      inventory group C(nodes), that does not run O(kubernetes_version) yet or whose system extensions changed. The
-      role reads the Kubernetes version of the node with C(kubectl) on the furyctl host.
+      older than O(os_update_target_version). During an upgrade, it is also V(true) for a node that does not run
+      O(kubernetes_version) yet or whose system extensions changed. The role reads the Kubernetes version of the node
+      with C(kubectl) on the furyctl host.
     options:
       upgrade:
         type: bool
         required: false
         description: >-
-          V(true) when the run is a cluster upgrade. Only then does the role compare the Kubernetes version of a worker
+          V(true) when the run is a cluster upgrade. Only then does the role compare the Kubernetes version of the
           node with O(kubernetes_version).
       kubectl_bin:
         type: str
@@ -36,7 +36,7 @@ argument_specs:
       kubernetes_version:
         type: str
         required: true
-        description: Target Kubernetes version of the upgrade, compared with the version of the kubelet of a worker node.
+        description: Target Kubernetes version of the upgrade, compared with the version of the kubelet of the node.
       os_update_apply:
         type: bool
         required: false
@@ -55,7 +55,7 @@ argument_specs:
         type: list
         required: false
         description: >-
-          System extensions changed during the run. A non-empty list makes the role drain a worker node during an
+          System extensions changed during the run. A non-empty list makes the role drain the node during an
           upgrade. When this entry point runs, no system extension has been aligned yet, so the list is empty.
   drain.yml:
     short_description: Drain the node before the disruptive steps of the upgrade.

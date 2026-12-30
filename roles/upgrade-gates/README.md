@@ -57,7 +57,7 @@ Choices: `x86-64`, `arm64`.
 
 Check the node after its upgrade.
 
-Fails unless the kubelet, `kubeadm` and `kubectl` of the node report `kubernetes_version`, containerd reports the target version of its system extension when `sysext_targets` gives one, the kubernetes system extension is merged, and the node is Ready. The role waits for the node to be Ready with `kubectl` on the furyctl host.
+Fails unless the kubelet, `kubeadm` and `kubectl` of the node report `kubernetes_version`, containerd reports the target version of its system extension when `sysext_targets` gives one, the kubernetes system extension is merged, the node is Ready, and the running kubelet reports `kubernetes_version`. The role checks the last two with `kubectl` on the furyctl host.
 
 | Variable | Type | Required | Description |
 | --- | --- | --- | --- |

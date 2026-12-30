@@ -19,6 +19,7 @@ argument_specs:
         ConfigMap and to the control-plane components. The role then activates the new versions of the kubernetes and
         kubeadm system extensions installed on the node, checks that the target version is at most one minor version
         away from the version of the node, renews the control-plane certificates and runs C(kubeadm upgrade apply).
+        At the end it restarts the kubelet.
     options:
       kubernetes_version:
         type: str
@@ -435,10 +436,3 @@ argument_specs:
         required: false
         default: /etc/kubernetes/kubeadm-upgrade-config.yml
         description: Path on the node of the C(kubeadm) configuration that the role writes for C(kubeadm upgrade apply).
-      kubelet_config_path:
-        type: path
-        required: false
-        default: /var/lib/kubelet/kubelet-config
-        description: >-
-          Directory on the node whose C(patches) subdirectory holds the kubelet configuration patch that the role
-          writes during an upgrade and applies with C(kubeadm upgrade node phase kubelet-config).
