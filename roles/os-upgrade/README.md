@@ -59,7 +59,7 @@ Reboot the node into the staged Flatcar version and confirm that it booted.
 
 When the node runs an older version than the target, the role stages the flatcar-python system extension of the new version. When [`os_update_reboot`](#os_reboot.yml-variable-os_update_reboot) is `true` and an operating system update or a system extension waits for a reboot, the role reboots the node.
 
-After an operating system update, the role checks that the node booted the target version. Then it marks the partition as good, so that the boot loader does not roll back at the next reboot. If the node booted the previous version, the role restores the previous system extensions and fails.
+After an operating system update, the role checks that the node booted the target version. Then it marks the partition as good, so that the boot loader does not roll back at the next reboot. If the node booted the previous version, the role activates the flatcar-python system extension of that version again and fails.
 
 | Variable | Type | Required | Description |
 | --- | --- | --- | --- |
