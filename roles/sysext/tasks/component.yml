@@ -168,7 +168,8 @@
           ansible.builtin.set_fact:
             sysext_changed_components: "{{ sysext_changed_components + [sysext_comp_name] }}"
 
-        # Keep current + previous only (previous = rollback target); never prune the active symlink's file.
+        # Keep current + previous only (previous = rollback target); never prune the active symlink's file,
+        # or the one it replaces: after a retry it can be older than another file, and a fallback needs it.
         - name: Prune old {{ sysext_comp_name }} .raw files, keeping current + previous
           ansible.builtin.shell:
             cmd: |
@@ -176,7 +177,7 @@
               cd "{{ sysext_extensions_store }}/{{ sysext_comp_name }}"
               active="$(basename "$(readlink -f "{{ sysext_comp_link }}")")"
               ls -1t {{ sysext_comp_name }}-*-{{ sysext_arch }}.raw \
-                | { grep -vxF "${active}" || true; } \
+                | { grep -vxF -e "${active}" -e "{{ sysext_comp_active_file }}" || true; } \
                 | tail -n +2 \
                 | xargs -r rm -f
             executable: /bin/bash

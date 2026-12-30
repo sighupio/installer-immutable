@@ -21,45 +21,35 @@
       ansible.builtin.reboot:
         reboot_timeout: "{{ os_update_reboot_timeout }}"
 
-    - name: Gather facts again after the reboot
-      ansible.builtin.setup:
-        gather_subset:
-          - "!all"
-          - "!min"
-          - distribution
-        filter: "ansible_distribution*"
-
-    # GRUB falls back to the old partition if the new version fails to boot; revert the staged extensions so the rolled-back OS stays consistent.
-    - name: Verify the boot or roll back the staged extensions
+    # raw, not a module: the flatcar-python extension of the target OS does not merge on the old OS, so after a
+    # GRUB fallback the node has no python3.
+    - name: Read the booted OS version
       when: os_update_behind
-      block:
-        - name: Verify the node booted the target version
-          ansible.builtin.assert:
-            that:
-              - ansible_facts['distribution_version'] == os_update_target_version
-            fail_msg: >-
-              Node booted Flatcar {{ ansible_facts['distribution_version'] }} instead of
-              {{ os_update_target_version }}: the new version failed to boot and was rolled back
-      rescue:
-        - name: Revert the extension symlinks to the previous version
-          ansible.builtin.shell:
-            cmd: |
-              set -euo pipefail
-              for link in /etc/extensions/*.raw; do
-                [ -L "$link" ] || continue
-                comp="$(basename "$link" .raw)"
-                prev="$(ls -1t /opt/extensions/"$comp"/"$comp"-*.raw 2>/dev/null | sed -n 2p || true)"
-                [ -n "${prev:-}" ] && ln -sf "$prev" "$link"
-              done
-              systemd-sysext refresh
-            executable: /bin/bash
-          changed_when: true
+      register: os_update_booted
+      changed_when: false
+      ansible.builtin.raw: . /etc/os-release && echo "$VERSION"
 
-        - name: Fail after reverting the staged extensions
+    # GRUB falls back to the old partition if the new version fails to boot. Only flatcar-python is bound to the OS
+    # version: the other staged extensions also merge on the old OS, and kubeadm may have upgraded the cluster already.
+    - name: Restore flatcar-python after a fallback to the old OS
+      when:
+        - os_update_behind
+        - os_update_booted.stdout | trim != os_update_target_version
+      block:
+        - name: Activate the flatcar-python extension of the booted version
+          changed_when: true
+          ansible.builtin.raw: >-
+            . /etc/os-release &&
+            raw="$(ls /opt/extensions/flatcar-python/flatcar-python-"$VERSION"-*.raw)" &&
+            ln -sfn "$raw" /etc/extensions/flatcar-python.raw &&
+            systemd-sysext refresh
+
+        - name: Fail after the fallback
           ansible.builtin.fail:
             msg: >-
-              Node booted Flatcar {{ ansible_facts['distribution_version'] }} instead of
-              {{ os_update_target_version }}; reverted the extensions to the previous version
+              Node booted Flatcar {{ os_update_booted.stdout | trim }} instead of {{ os_update_target_version }}: the
+              new version failed to boot and was rolled back. The flatcar-python extension of the booted version is
+              active again
 
     # Set the GPT flags now, after the version check: update-engine sets them only at its first update check,
     # 2 to 12 minutes after the boot, and GRUB rolls back if the node reboots before that.

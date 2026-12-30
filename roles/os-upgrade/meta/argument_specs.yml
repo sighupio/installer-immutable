@@ -86,7 +86,7 @@ argument_specs:
       - >-
         After an operating system update, the role checks that the node booted the target version. Then it marks the
         partition as good, so that the boot loader does not roll back at the next reboot. If the node booted the
-        previous version, the role restores the previous system extensions and fails.
+        previous version, the role activates the flatcar-python system extension of that version again and fails.
     options:
       os_update_target_version:
         type: str
